@@ -619,23 +619,6 @@ export async function run(browser, base, log) {
     if (gaps.length + 1 < 4) fail(`playback made ${gaps.length + 1} strums in 2.6s — not strumming, just changing chords`);
     else pass(`playback strums within the bar (${gaps.length + 1} strums in 2.6s)`);
 
-    // Synthesis buffers are cached per pitch; without that a strum rebuilds
-    // ~500KB per string on the main thread.
-    await page.evaluate(() => {
-      window.__made = 0;
-      const real = AudioContext.prototype.createBuffer;
-      AudioContext.prototype.createBuffer = function (...a) { window.__made++; return real.apply(this, a); };
-    });
-    for (let i = 0; i < 4; i++) {
-      await touch('touchStart', spots);
-      await page.waitForTimeout(420);
-      await touch('touchEnd', []);
-      await page.waitForTimeout(240);
-    }
-    const made = await page.evaluate(() => window.__made);
-    if (made > 8) fail(`audio buffer cache not working: ${made} allocations for 4 chords`);
-    else pass(`4 chords allocated ${made} audio buffers (cache holding)`);
-
     await page.close();
   }
 

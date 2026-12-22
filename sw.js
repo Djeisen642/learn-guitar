@@ -23,6 +23,8 @@ const ASSETS = [
   './icon-512.png',
   './icon-maskable-512.png',
   './manifest.webmanifest',
+  './sounds/steel-soft.mp3',
+  './sounds/steel-hard.mp3',
   // Every module the app ships. `npm test` fails if one is missing here —
   // forgetting a new module is a bug that only ever shows up offline.
   './js/app.js',
@@ -39,6 +41,7 @@ const ASSETS = [
   './js/notes.js',
   './js/playback.js',
   './js/router.js',
+  './js/samples.js',
   './js/shapes.js',
   './js/store.js',
   './js/updates.js',
