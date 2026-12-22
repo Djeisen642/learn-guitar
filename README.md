@@ -118,8 +118,6 @@ something actually broke:
   lands on the chord current at that beat, the pattern runs across mid-bar
   changes, forming a shape strums a whole bar rather than striking once, and half
   speed really does stretch the bar.
-- **Handover** — progress sent from the old address joins what's already saved here,
-  keeps the better score and the longer streak, and a damaged link changes nothing.
 - **Cache busting** — end to end; see below.
 
 Set `CHROMIUM_PATH` if Playwright's bundled browser isn't available.
@@ -187,7 +185,6 @@ js/wake.js        screen wake lock, and stopping when the user looks away
 js/metronome.js   look-ahead beat scheduler, shared by the two click-track views
 js/diagram.js     renders a chord as an inline SVG diagram
 js/updates.js     picking up a newly deployed version
-js/handover.js    progress sent along by the app's old address
 js/version.js     which build is running: commit and cache name
 
 js/fretboard.js   Play: what's drawn, what the touches mean, what the buttons do

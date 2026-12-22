@@ -8,7 +8,6 @@ import { startServer } from './serve.mjs';
 import * as layout from './layout.mjs';
 import * as sound from './sound.mjs';
 import * as fretboard from './fretboard.mjs';
-import * as handover from './handover.mjs';
 import * as cache from './cache.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
@@ -18,7 +17,7 @@ const browser = await chromium.launch(
 );
 
 const log = (s) => console.log(s);
-const suites = [['layout & behavior', layout], ['sound', sound], ['fretboard', fretboard], ['handover', handover], ['caching', cache]];
+const suites = [['layout & behavior', layout], ['sound', sound], ['fretboard', fretboard], ['caching', cache]];
 let problems = [];
 
 for (const [name, suite] of suites) {
