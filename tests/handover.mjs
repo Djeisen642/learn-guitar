@@ -1,5 +1,12 @@
 // Progress carried over from the app's old address.
 
+import { cp, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { precached } from '../tools/stamp-sw.mjs';
+import { startServer } from './serve.mjs';
+
+const root = new URL('..', import.meta.url).pathname;
 const KEY = 'learn-guitar/v1';
 const day = (ago) => new Date(Date.now() - ago * 864e5).toISOString().slice(0, 10);
 
@@ -63,5 +70,34 @@ export async function run(browser, base, log) {
     'a link cut short changes nothing and still opens the app', s);
 
   await ctx.close();
+
+  // The move itself, for someone whose old copy is cached: they open the old
+  // address as usual, the forwarding files having replaced the app there.
+  const dir = await mkdtemp(join(tmpdir(), 'old-address-'));
+  try {
+    for (const f of ['sw.js', ...precached()]) await cp(join(root, f), join(dir, f));
+    const site = await startServer(dir, 0, 'max-age=600');
+    const mover = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    let arrived = null;
+    await mover.route('https://chord-practice.jasonsuttles.dev/**', (r) => r.fulfill({ contentType: 'text/html', body: 'new address' }));
+    const tab = await mover.newPage();
+    tab.on('framenavigated', (f) => { if (f.url().startsWith('https://chord-practice.')) arrived = f.url(); });
+
+    await tab.goto(site.base, { waitUntil: 'networkidle' });
+    await tab.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 15000 });
+    await tab.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [KEY, old]);
+    await cp(join(root, 'old-address'), dir, { recursive: true });
+
+    await tab.goto('about:blank');
+    await tab.goto(site.base).catch(() => {}); // the forward can interrupt it
+    for (let i = 0; i < 30 && !arrived; i++) await new Promise((r) => setTimeout(r, 500));
+    check(arrived?.endsWith(link), 'opening the old address once lands on the new one with the progress', arrived);
+
+    await mover.close();
+    await site.stop();
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+
   return problems;
 }

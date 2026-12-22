@@ -1,9 +1,9 @@
 # Chord Practice
 
 A mobile-first web app for learning guitar chords on your phone. No build step, no
-dependencies, no accounts — just static files served by GitHub Pages.
+dependencies, no accounts — just static files.
 
-**Live site:** https://djeisen642.github.io/learn-guitar/
+**Live site:** https://chord-practice.jasonsuttles.dev
 
 ## What's in it
 
@@ -120,6 +120,7 @@ something actually broke:
   speed really does stretch the bar.
 - **Handover** — progress sent from the old address joins what's already saved here,
   keeps the better score and the longer streak, and a damaged link changes nothing.
+  Someone with the old app cached and installed is forwarded with their progress.
 - **Cache busting** — end to end; see below.
 
 Set `CHROMIUM_PATH` if Playwright's bundled browser isn't available.
@@ -153,15 +154,14 @@ running the old app. So it isn't done by hand:
 
 ## Deployment
 
-Two hosts serve the same files while the app moves to its own domain:
+`wrangler.jsonc` describes the site and `.assetsignore` says which files are public.
+Cloudflare Workers Builds deploys every push to `main` to
+https://chord-practice.jasonsuttles.dev and gives each pull request a preview address.
+Connect it once: **Workers & Pages → Create → import `learn-guitar`**, with the build
+command left empty. Wrangler runs the cache stamp itself.
 
-- **Cloudflare** — `wrangler.jsonc` describes the site and `.assetsignore` says which
-  files are public. Workers Builds deploys every push to `main` to
-  https://chord-practice.jasonsuttles.dev and gives each pull request a preview address.
-  Connect it once: **Workers & Pages → Create → import `learn-guitar`**, with the build
-  command left empty. Wrangler runs the cache stamp itself.
-- **GitHub Pages** — `.github/workflows/pages.yml` publishes the repository root on every
-  push to `main`.
+The app used to live at https://djeisen642.github.io/learn-guitar/. That address now
+serves only `old-address/`, which sends people here along with their saved progress.
 
 ## Layout
 
@@ -198,6 +198,8 @@ js/playback.js    playing a song in its own rhythm, and the practice tempo
 js/views/*.js     one file per screen, plus shared.js for the common pieces
 
 sounds/           the recorded guitar strings
+
+old-address/      what GitHub Pages serves: a forward to the new address
 
 tests/            npm test: layout, sound, fretboard and caching suites, and the server
 tools/            icon and sound generation, and the service worker's cache stamp

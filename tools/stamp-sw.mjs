@@ -5,7 +5,7 @@
 // step you only notice when you forget, and the failure is silent — people keep
 // running the old app. This derives it from the bytes instead.
 //
-// Run at deploy time (see .github/workflows/pages.yml) so the shipped worker
+// Run at deploy time (see wrangler.jsonc) so the shipped worker
 // always matches the shipped files. The copy in git keeps a placeholder; there
 // is still no build step for local development.
 

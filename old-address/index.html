@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>This app has moved</title>
+<link rel="canonical" href="https://chord-practice.jasonsuttles.dev/">
+<script>
+  // Saved progress can't follow to a new domain by itself, so it goes in the
+  // link. js/handover.js reads it at the other end. The copy here is kept, in
+  // case the link never arrives.
+  let saved = null;
+  try { saved = localStorage.getItem('learn-guitar/v1'); } catch { /* storage blocked */ }
+  location.replace('https://chord-practice.jasonsuttles.dev/'
+    + (saved ? `#/moved/${encodeURIComponent(saved)}` : location.hash));
+</script>
+</head>
+<body>
+<p>This app is now at <a href="https://chord-practice.jasonsuttles.dev/">chord-practice.jasonsuttles.dev</a>.</p>
+</body>
+</html>
