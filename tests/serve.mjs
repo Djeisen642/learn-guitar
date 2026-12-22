@@ -21,6 +21,12 @@ export function startServer(root, port = 0, caching = 'no-store') {
   const server = createServer(async (req, res) => {
     try {
       let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+      // As Cloudflare does it.
+      if (path.endsWith('/index.html')) {
+        res.writeHead(307, { location: path.slice(0, -'index.html'.length) });
+        res.end();
+        return;
+      }
       if (path.endsWith('/')) path += 'index.html';
       // normalize collapses any ../ before it can escape the site root
       const file = join(root, normalize(path).replace(/^(\.\.[/\\])+/, ''));

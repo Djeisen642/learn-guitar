@@ -131,7 +131,7 @@ a step you only notice when you forget — the failure is silent, and people kee
 running the old app. So it isn't done by hand:
 
 - `tools/stamp-sw.mjs` (`npm run stamp`) hashes the shipped bytes and writes the
-  result into the cache name. The deploy workflow runs it, so every deploy that
+  result into the cache name. Every deploy runs it, so each one that
   changes a file changes the cache name. The value committed to git is only a
   placeholder — don't edit it by hand.
 - The fetch strategy is stale-while-revalidate: a cached response is served
@@ -151,8 +151,15 @@ running the old app. So it isn't done by hand:
 
 ## Deployment
 
-`.github/workflows/pages.yml` publishes the repository root to GitHub Pages on every
-push to `main`. Enable it once under **Settings → Pages → Source → GitHub Actions**.
+Two hosts serve the same files while the app moves to its own domain:
+
+- **Cloudflare** — `wrangler.jsonc` describes the site and `.assetsignore` says which
+  files are public. Workers Builds deploys every push to `main` to
+  https://chord-practice.jasonsuttles.dev and gives each pull request a preview address.
+  Connect it once: **Workers & Pages → Create → import `learn-guitar`**, with the build
+  command left empty. Wrangler runs the cache stamp itself.
+- **GitHub Pages** — `.github/workflows/pages.yml` publishes the repository root on every
+  push to `main`.
 
 ## Layout
 

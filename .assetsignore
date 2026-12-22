@@ -1,0 +1,9 @@
+# Only the app itself goes to the site.
+/*
+!/index.html
+!/styles.css
+!/sw.js
+!/manifest.webmanifest
+!/icon*
+!/js
+!/sounds
