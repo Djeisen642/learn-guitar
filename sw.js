@@ -35,7 +35,6 @@ const ASSETS = [
   './js/diagram.js',
   './js/dom.js',
   './js/fretboard.js',
-  './js/handover.js',
   './js/haptics.js',
   './js/lifecycle.js',
   './js/metronome.js',

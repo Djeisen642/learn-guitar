@@ -148,42 +148,6 @@ export function setSetting(name, value) {
   save();
 }
 
-// --- progress from another address -----------------------------------------
-
-/** Two records of the same bests, keeping the better of any both have. */
-function bestOf(a, b, better) {
-  const out = { ...a, ...b };
-  for (const k of Object.keys(a)) if (k in b) out[k] = better(a[k], b[k]);
-  return out;
-}
-
-/** One run of days if the two touch or overlap, otherwise the newer one. */
-function joinStreaks(a, b) {
-  if (!a.last || !b.last) return a.last ? a : b;
-  const [older, newer] = a.last < b.last ? [a, b] : [b, a];
-  const gap = (Date.parse(newer.last) - Date.parse(older.last)) / 864e5;
-  if (gap > newer.count) return newer;
-  return { count: Math.max(newer.count, older.count + gap), last: newer.last };
-}
-
-/**
- * Add progress saved elsewhere to what's here. Safe to repeat with the same
- * record, and a choice already made here wins over one made there.
- */
-export function mergeProgress(record) {
-  const theirs = { ...empty(), ...record };
-  migrate(theirs);
-  state = {
-    learned: { ...theirs.learned, ...state.learned },
-    changes: bestOf(theirs.changes, state.changes, Math.max),
-    forms: bestOf(theirs.forms, state.forms, Math.min),
-    streak: joinStreaks(theirs.streak, state.streak),
-    flags: { ...theirs.flags, ...state.flags },
-    settings: { ...theirs.settings, ...state.settings },
-  };
-  save();
-}
-
 export function resetAll() {
   state = empty();
   save();
