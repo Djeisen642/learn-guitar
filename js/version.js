@@ -33,7 +33,7 @@ function askWorker() {
 async function cacheName() {
   try {
     const keys = await caches.keys();
-    return keys.find((k) => k.startsWith('chordgrip-')) ?? null;
+    return keys.find((k) => k.startsWith('chord-practice-')) ?? null;
   } catch {
     return null; // no Cache Storage: file://, or a private window somewhere
   }
@@ -51,6 +51,6 @@ export function buildLabel({ build, cache }) {
   const parts = [];
   if (build) parts.push(`build ${build}`);
   // The prefix is on every cache name, so it's noise in a line this short.
-  if (cache) parts.push(`cache ${cache.replace(/^chordgrip-/, '')}`);
+  if (cache) parts.push(`cache ${cache.replace(/^chord-practice-/, '')}`);
   return parts.join(' · ');
 }

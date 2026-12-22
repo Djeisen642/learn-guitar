@@ -78,7 +78,7 @@ export function stamp() {
   // Both stamps go in one write. BUILD is not part of the hash — see sw.js —
   // so the order of these two replacements doesn't matter.
   const next = sw
-    .replace(/const CACHE = '[^']*';/, `const CACHE = 'chordgrip-${v}';`)
+    .replace(/const CACHE = '[^']*';/, `const CACHE = 'chord-practice-${v}';`)
     .replace(/const BUILD = '[^']*';/, `const BUILD = '${build}';`);
   if (next !== sw) writeFileSync(swPath, next);
   return { version: v, build, count: files.length, changed: next !== sw };
@@ -88,7 +88,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   try {
     const r = stamp();
     console.log(r.changed
-      ? `stamped cache chordgrip-${r.version} (build ${r.build}) over ${r.count} files`
+      ? `stamped cache chord-practice-${r.version} (build ${r.build}) over ${r.count} files`
       : `cache already stamped ${r.version} (build ${r.build})`);
   } catch (err) {
     console.error(err.message);

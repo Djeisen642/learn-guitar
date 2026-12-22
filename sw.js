@@ -3,7 +3,7 @@
 // CACHE is stamped with a hash of the shipped files at deploy time by
 // tools/stamp-sw.mjs, so a changed file always means a changed cache name and
 // the old one gets dropped on activate. The value in git is only a placeholder.
-const CACHE = 'chordgrip-dev';
+const CACHE = 'chord-practice-dev';
 
 // The commit this was deployed from, stamped alongside CACHE. It lives here
 // rather than in a precached file on purpose: sw.js is excluded from the
