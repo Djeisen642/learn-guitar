@@ -415,12 +415,19 @@ export const SONGS = [
     // Read off the lyric instead of the bar count and the F lands on "grace"
     // and the V7 under "saved a wretch" — both a bar early, both sung against
     // the chord rather than on it, which is what made the playback sour.
-    id: 'grace', name: 'Amazing Grace', chords: ['C', 'Fmini', 'C', 'G7', 'C', 'Fmini', 'C', 'Am', 'G7', 'C'],
-    meter: 3, bpm: 92, beats: [6, 3, 9, 6, 6, 3, 3, 3, 3, 6],
+    //
+    // "Me" is a long held G, so it gets a bar of plain G before the 7th comes
+    // in to lead back to C. G7 from the start put its F right under that note
+    // for two bars, the harshest spot in the verse. C7 does the same leading
+    // job into each F.
+    id: 'grace', name: 'Amazing Grace',
+    chords: ['C', 'C7', 'Fmini', 'C', 'G', 'G7', 'C', 'C7', 'Fmini', 'C', 'Am', 'G7', 'C'],
+    meter: 3, bpm: 92, beats: [3, 3, 3, 9, 3, 3, 3, 3, 3, 3, 3, 3, 6],
     note: 'The whole verse, 16 bars of 3/4. Written in E on the sheet this came '
       + 'from and taken down to C, which sits lower and is easier to sing. The IV '
-      + 'lands on "sweet", the V7 on "like me", and the vi under "was blind"; F is '
-      + 'the easy four-string one.',
+      + 'lands on "sweet", the V on "me", and the vi under "was blind". C7 and '
+      + 'the G7 after G are passing chords, one finger away from the chord '
+      + 'before. F is the easy four-string one.',
   },
   {
     id: 'heaven', name: "Heaven's Door", chords: ['G', 'D', 'Am', 'G', 'D', 'C'],
