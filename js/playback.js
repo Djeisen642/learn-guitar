@@ -7,6 +7,7 @@
 
 import { strumSchedule, stepStrums, CHORD_BY_ID } from './data.js';
 import { strum, unlockAudio } from './audio.js';
+import * as haptics from './haptics.js';
 import * as store from './store.js';
 
 // "Start slow" is the oldest advice there is, and the only way a change gets
@@ -78,7 +79,10 @@ export function createPlayback({ onPlayingChange } = {}) {
     settle('bar');
     const spb = beatSeconds(song);
     for (const s of stepStrums(song, index)) {
-      at(s.offset * spb, () => strum(chord, s.direction, s.velocity));
+      at(s.offset * spb, () => {
+        strum(chord, s.direction, s.velocity);
+        haptics.strum(chord, s.direction, s.velocity);
+      });
     }
     at(song.beats[index] * spb, () => {
       settle(null);

@@ -487,8 +487,15 @@ export async function run(browser, base, log) {
     await touch('touchStart', spots);
     await page.waitForTimeout(520);
     const onChord = await page.evaluate(() => window.__buzz.slice());
-    if (!onChord.some(Array.isArray)) fail('completing a chord gives no distinct buzz pattern');
-    else pass(`completed chord buzzes a pattern (${onChord.find(Array.isArray).join('-')}ms)`);
+    // One tick per string, or it isn't a strum. A sounds five. Past ~20ms a
+    // pulse is a buzz, and with no real gap the ticks run into one.
+    const strummed = onChord.find(Array.isArray) || [];
+    const ticks = strummed.filter((_, i) => i % 2 === 0);
+    const rests = strummed.filter((_, i) => i % 2);
+    if (ticks.length !== 5) fail(`an A chord ticks ${ticks.length} times for its 5 strings`);
+    else if (ticks.some((ms) => ms < 10 || ms > 20)) fail(`strum ticks should be 10-20ms: ${ticks.join(', ')}`);
+    else if (rests.some((ms) => ms < 10)) fail(`strum ticks too close to tell apart: ${rests.join(', ')}ms between`);
+    else pass(`a chord ticks once per string (${strummed.join('-')}ms)`);
     await reset();
 
     // Song mode: forming the chord has to move the sequence on, and the
@@ -500,7 +507,7 @@ export async function run(browser, base, log) {
     // Forming the chord must strum its bar, not strike it once. This is the
     // thing that was missing: automatic strumming existed only behind the
     // listen button, so actually playing a song gave one hit per chord.
-    await page.evaluate(() => { window.__notes = 0; });
+    await page.evaluate(() => { window.__notes = 0; window.__buzz = []; });
     const at0 = await page.evaluate(() => [...document.querySelectorAll('.fb-target')].map((t) => {
       const r = t.getBoundingClientRect();
       return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
@@ -511,6 +518,9 @@ export async function run(browser, base, log) {
     // A Horse with No Name is 4 beats at 120bpm: six strums of six strings.
     if (plucks < 18) fail(`forming a chord in a song made ${plucks} plucks — that's a single strum, not a bar`);
     else pass(`forming a chord strums its whole bar (${plucks} plucks)`);
+    const felt = (await page.evaluate(() => window.__buzz)).filter(Array.isArray).length;
+    if (felt < 4) fail(`only ${felt} of the bar's strums could be felt`);
+    else pass(`each strum of the bar is felt (${felt})`);
     await touch('touchEnd', []);
     await page.waitForTimeout(400);
 

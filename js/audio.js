@@ -3,12 +3,11 @@
 // The strings behave like strings. There are six of them, each sounds one note
 // at a time, and plucking one that's still ringing cuts off what it was doing.
 
-import { stringMidi } from './notes.js';
+import { stringMidi, struck } from './notes.js';
 import { SLOT_SECONDS, loadSamples, slotStart } from './samples.js';
 
 const HARD_FROM = 0.85;       // velocity from which a strum is a hard one
 const STRUM_SPREAD = 0.016;   // seconds the pick takes from string to string
-const UPSTROKE_STRINGS = 4;   // an upstroke catches the high strings and leaves
 const DAMP_SECONDS = 0.02;    // time constant of a finger or pick stopping a string
 
 let ctx = null;
@@ -108,9 +107,7 @@ export function strum(chord, direction = 'down', velocity = 1) {
     ringing.forEach((voice, s) => {
       if (voice && voice.midi !== stringMidi(chord, s)) damp(s, t0);
     });
-    let strings = [0, 1, 2, 3, 4, 5].filter((s) => chord.frets[s] >= 0);
-    if (direction === 'up') strings = strings.reverse().slice(0, UPSTROKE_STRINGS);
-    strings.forEach((s, i) => pluck(c, chord, s, t0 + i * STRUM_SPREAD, velocity));
+    struck(chord, direction).forEach((s, i) => pluck(c, chord, s, t0 + i * STRUM_SPREAD, velocity));
   });
 }
 
@@ -120,8 +117,7 @@ export function arpeggiate(chord) {
   if (!c) return;
   whenReady(() => {
     ringing.forEach((_, s) => damp(s, c.currentTime));
-    [0, 1, 2, 3, 4, 5].filter((s) => chord.frets[s] >= 0)
-      .forEach((s, i) => pluck(c, chord, s, c.currentTime + i * 0.42, 0.8));
+    struck(chord, 'down').forEach((s, i) => pluck(c, chord, s, c.currentTime + i * 0.42, 0.8));
   });
 }
 

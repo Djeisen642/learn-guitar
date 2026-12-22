@@ -59,8 +59,8 @@ within two cents, and packs them into the two files in `sounds/`.
 - Tap targets are at least 44px, double-tap zoom is disabled on controls, and the
   fretboard claims its touches outright, so the page can't scroll out from under
   the hand holding a shape on it.
-- Vibration marks each finger landing and again when the shape is complete, with
-  rapid pulses coalesced — they cancel each other otherwise, so three fingers
+- Vibration marks each finger landing, and every strum ticks once per string, in
+  the order the pick crosses them, with rapid pulses coalesced — they cancel each other otherwise, so three fingers
   landing together felt like nothing. The control is always shown, because "I
   feel nothing" has to be distinguishable from "this browser has no vibration
   API", which is every iPhone.
