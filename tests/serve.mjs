@@ -17,7 +17,7 @@ const TYPES = {
   '.mp3': 'audio/mpeg',
 };
 
-export function startServer(root, port = 0) {
+export function startServer(root, port = 0, caching = 'no-store') {
   const server = createServer(async (req, res) => {
     try {
       let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -27,7 +27,7 @@ export function startServer(root, port = 0) {
       const body = await readFile(file);
       res.writeHead(200, {
         'content-type': TYPES[extname(file)] || 'application/octet-stream',
-        'cache-control': 'no-store',
+        'cache-control': caching,
       });
       res.end(body);
     } catch {

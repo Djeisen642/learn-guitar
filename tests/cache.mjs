@@ -67,7 +67,9 @@ export async function run(browser, base, log) {
     await stampIt();
     const first = await cacheName();
 
-    const site = await startServer(dir);
+    // Cached the way GitHub Pages does it, or this passes on a server kinder
+    // than the real one: the old files stay reusable right through the deploy.
+    const site = await startServer(dir, 0, 'max-age=600');
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await ctx.newPage();
     await page.goto(site.base, { waitUntil: 'networkidle' });
