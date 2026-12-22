@@ -1,10 +1,8 @@
-// Note math shared by the synth and the on-screen fretboard.
+// Tuning, and which note each string of a chord sounds.
 
 export const OPEN_MIDI = [40, 45, 50, 55, 59, 64]; // E2 A2 D3 G3 B3 E4, low -> high
 
 const NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
-
-export const midiToFreq = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
 export const noteName = (midi) => NAMES[((midi % 12) + 12) % 12];
 

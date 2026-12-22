@@ -39,8 +39,13 @@ dependencies, no accounts — just static files served by GitHub Pages.
   friends), each in one to three keys, playable and loadable straight into the
   chord changer. The named songs you play through a bar at a time live in **Play**.
 
-Chords are synthesized in the browser with Karplus–Strong plucked-string synthesis,
-so there are no audio files to download and the whole app works offline once loaded.
+Chords are played on a recorded steel-string acoustic: every string at every fret
+the app uses, picked softly and hard. The recordings are 1.5MB, fetched once, and
+the whole app still works offline after that.
+
+The recordings come from [Meta Open Sound](https://github.com/facebookincubator/Meta-open-sound)
+(Meta Steel Guitar, CC0). `tools/make-sounds.mjs` levels them, tunes each one to
+within two cents, and packs them into the two files in `sounds/`.
 
 ## Built for a phone
 
@@ -49,8 +54,8 @@ so there are no audio files to download and the whole app works offline once loa
 - Timed drills hold a screen wake lock so the phone doesn't dim mid-count, and the
   one-minute countdown runs against a wall-clock deadline so it can't drift or stall.
   Metronomes stop when you switch away rather than bursting on return.
-- Synthesized buffers are cached per pitch, so a six-string strum allocates nothing
-  after the first time; everything runs through a limiter so stacked notes don't clip.
+- The recordings are decoded once, before the first chord, and each string sounds
+  one note at a time, so re-strumming never piles up more than six strings.
 - Tap targets are at least 44px, double-tap zoom is disabled on controls, and the
   fretboard claims its touches outright, so the page can't scroll out from under
   the hand holding a shape on it.
@@ -105,6 +110,8 @@ something actually broke:
   through the bar line without a lift; leftover fingers that happen to cover the
   next shape don't walk the song forward on their own; and carrying a chord over
   a bar line doesn't record a falsely fast "best" time.
+- **Sound** — every recorded pluck is the note it's filed under and starts on
+  time, and a new strum or chord leaves none of the old notes ringing.
 - **Song timing** — checked as arithmetic rather than by listening: every strum
   lands on the chord current at that beat, the pattern runs across mid-bar
   changes, forming a shape strums a whole bar rather than striking once, and half
@@ -160,8 +167,9 @@ js/lifecycle.js   what a view registers so navigating away really stops it
 
 js/data.js        chord shapes, curriculum stages, progressions, songs, strums
 js/store.js       localStorage progress: learned chords, best scores, day streak
-js/notes.js       tuning, note names, fret -> pitch math
-js/audio.js       Karplus–Strong pluck synthesis and the metronome click
+js/notes.js       tuning, and the note each string of a chord sounds
+js/audio.js       six strings that ring and choke, and the metronome click
+js/samples.js     where each recorded note sits in sounds/, and decoding them
 js/haptics.js     vibration, and an honest answer about whether it works here
 js/dom.js         the element helper every view builds with
 js/wake.js        screen wake lock, and stopping when the user looks away
@@ -177,8 +185,10 @@ js/playback.js    playing a song in its own rhythm, and the practice tempo
 
 js/views/*.js     one file per screen, plus shared.js for the common pieces
 
-tests/            npm test: layout, fretboard and caching suites, and the server
-tools/            icon generation, and the service worker's cache stamp
+sounds/           the recorded guitar strings
+
+tests/            npm test: layout, sound, fretboard and caching suites, and the server
+tools/            icon and sound generation, and the service worker's cache stamp
 ```
 
 Chord data uses one convention throughout: `frets` and `fingers` run from the low E

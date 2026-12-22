@@ -1,12 +1,20 @@
-// Tiny Web Audio engine: plucked-string synthesis (Karplus-Strong) for chords,
-// plus a metronome click. No samples, so nothing to download.
+// Everything the app plays: recorded guitar strings, and the metronome click.
+//
+// The strings behave like strings. There are six of them, each sounds one note
+// at a time, and plucking one that's still ringing cuts off what it was doing.
 
-import { OPEN_MIDI, midiToFreq, stringMidi } from './notes.js';
+import { stringMidi } from './notes.js';
+import { SLOT_SECONDS, loadSamples, slotStart } from './samples.js';
 
-const RING_SECONDS = 2.4;
+const HARD_FROM = 0.85;       // velocity from which a strum is a hard one
+const STRUM_SPREAD = 0.016;   // seconds the pick takes from string to string
+const UPSTROKE_STRINGS = 4;   // an upstroke catches the high strings and leaves
+const DAMP_SECONDS = 0.02;    // time constant of a finger or pick stopping a string
 
 let ctx = null;
 let master = null;
+let samples = null;
+let waiting = null;           // the latest thing asked for before the samples arrived
 
 function audio() {
   if (!ctx) {
@@ -14,116 +22,74 @@ function audio() {
     if (!AC) return null;
     ctx = new AC();
 
-    // Strumming stacks six voices at once and re-strumming stacks more on top,
-    // so everything goes through a limiter to stop the phone speaker clipping.
-    // A fast attack here squashed the strum's own transient — six tapered
-    // excitations landing within 150ms still add up to a peak the plain gain
-    // stage can't absorb — so the pump was audible as a dull "thud" then a
-    // rise back up rather than a clean pluck. Threshold and attack are eased
-    // off so it only catches the peak, not the whole envelope.
-    const squash = ctx.createDynamicsCompressor();
-    squash.threshold.value = -18;
-    squash.knee.value = 14;
-    squash.ratio.value = 4;
-    squash.attack.value = 0.012;
-    squash.release.value = 0.18;
+    // Only a safety net. The recordings already have the attack of a real pick
+    // in them, and a compressor working all the time is what flattens it.
+    const limit = ctx.createDynamicsCompressor();
+    limit.threshold.value = -6;
+    limit.knee.value = 6;
+    limit.ratio.value = 12;
+    limit.attack.value = 0.002;
+    limit.release.value = 0.12;
 
     master = ctx.createGain();
-    master.gain.value = 0.9;
-    master.connect(squash).connect(ctx.destination);
+    master.gain.value = 0.75;
+    master.connect(limit).connect(ctx.destination);
   }
   if (ctx.state === 'suspended') ctx.resume();
   return ctx;
 }
 
 export function unlockAudio() {
-  const c = audio();
-  if (c && c.state === 'suspended') c.resume();
+  audio();
 }
 
-// Building a Karplus-Strong buffer means filling ~100k samples, which is far too
-// much to redo for every pluck of a six-string strum on a phone. The waveform
-// only depends on the wavelength, so cache one buffer per pitch.
-const buffers = new Map();
-
-function buffer(c, freq) {
-  // The wavelength in samples is essentially never a whole number, but the
-  // delay line can only hold whole samples. Rounding it off both strings goes
-  // sharp or flat by however much got rounded away — a few cents on the low
-  // strings, up to ten on the high ones where a wavelength is only ~130
-  // samples and half a sample is a much bigger fraction of it. Chords then
-  // beat against each other instead of sounding in tune. The two-sample
-  // average below already delays the signal by half a sample on its own, so
-  // what's left after removing that is tuned the rest of the way with a
-  // one-pole allpass, which shifts pitch without coloring the tone the way
-  // rounding the delay length would.
-  const period = c.sampleRate / freq;
-  const wavelength = Math.max(1, Math.floor(period - 0.5));
-  const frac = period - 0.5 - wavelength;
-  const allpass = (1 - frac) / (1 + frac);
-
-  const cacheKey = `${wavelength}:${frac.toFixed(4)}`;
-  const cached = buffers.get(cacheKey);
-  if (cached) return cached;
-
-  const buf = c.createBuffer(1, Math.ceil(c.sampleRate * RING_SECONDS), c.sampleRate);
-  const data = buf.getChannelData(0);
-
-  // Excitation: a burst of noise, one wavelength long, shaped to taper at
-  // both ends instead of starting and stopping flat. A flat burst has a hard
-  // edge where it meets silence, and the delay line echoes that edge back
-  // every single period — audible as a buzzy click riding under the note.
-  // A real pluck's initial displacement tapers toward the nut and the
-  // bridge too, so the shape isn't just cosmetic.
-  for (let i = 0; i <= wavelength; i++) {
-    const taper = 0.5 * (1 - Math.cos((2 * Math.PI * i) / wavelength));
-    data[i] = (Math.random() * 2 - 1) * taper;
-  }
-
-  // Karplus-Strong: average each sample with its neighbor a wavelength back,
-  // then nudge the result through the allpass for the fractional remainder.
-  const decay = 0.996;
-  let allpassIn = 0;
-  let allpassOut = 0;
-  for (let i = wavelength + 1; i < data.length; i++) {
-    const avg = 0.5 * (data[i - wavelength] + data[i - wavelength - 1]);
-    const tuned = allpass * avg + allpassIn - allpass * allpassOut;
-    allpassIn = avg;
-    allpassOut = tuned;
-    data[i] = decay * tuned;
-  }
-
-  if (buffers.size > 72) buffers.clear();
-  buffers.set(cacheKey, buf);
-  return buf;
+/**
+ * Run `play` with the recordings in hand. If they're still downloading, only
+ * the latest request is kept: one late chord is fine, a pile of them isn't.
+ */
+function whenReady(play) {
+  if (samples) return play();
+  waiting = play;
+  return loadSamples().then((loaded) => {
+    samples = loaded;
+    waiting?.();
+    waiting = null;
+  }, () => { waiting = null; });
 }
 
-/** One plucked string, built from filtered noise fed through a delay line. */
-function pluck(c, freq, when, gain = 0.6) {
+// Start fetching now, so they're decoded before the first chord is formed.
+whenReady(() => {});
+
+const ringing = new Array(6).fill(null);    // string -> what it's sounding
+
+function damp(s, when) {
+  const voice = ringing[s];
+  if (!voice) return;
+  ringing[s] = null;
+  voice.amp.gain.setTargetAtTime(0, when, DAMP_SECONDS);
+  voice.src.stop(when + DAMP_SECONDS * 6);
+}
+
+/** Pluck string `s` of a chord. `velocity` picks the recording and the level. */
+function pluck(c, chord, s, when, velocity) {
+  damp(s, when);
+  const { buffer, lead } = velocity >= HARD_FROM ? samples.hard : samples.soft;
+
+  // No player hits a string the same way twice, and the same recording twice in
+  // a row is instantly recognizable as one. A few cents and a decibel hide it.
+  const vary = () => Math.random() * 2 - 1;
   const src = c.createBufferSource();
-  src.buffer = buffer(c, freq);
-
-  // Roll off the fizz so it sounds like wood rather than a modem. A single
-  // fixed cutoff treats a low E and a high E the same, but the low string
-  // has thirty-odd harmonics under 3200Hz to a treble string's ten — all of
-  // them let through at full brightness, which is what made dense low
-  // voicings (like C, with no open bass string to anchor them) sound like a
-  // pile of noise rather than a chord. Scaling the cutoff with the note
-  // keeps roughly the same harmonic count bright on every string.
-  const tone = c.createBiquadFilter();
-  tone.type = 'lowpass';
-  tone.frequency.value = Math.min(3200, Math.max(1100, freq * 9));
+  src.buffer = buffer;
+  src.playbackRate.value = 2 ** ((vary() * 3) / 1200);
 
   const amp = c.createGain();
-  amp.gain.setValueAtTime(0, when);
-  amp.gain.linearRampToValueAtTime(gain, when + 0.005);
-  amp.gain.exponentialRampToValueAtTime(0.0001, when + RING_SECONDS * 0.92);
+  amp.gain.setValueAtTime(velocity * 10 ** (vary() / 20), when);
 
-  src.connect(tone).connect(amp).connect(master);
-  src.start(when);
-  src.stop(when + RING_SECONDS);
+  src.connect(amp).connect(master);
+  src.start(when, slotStart(s, chord.frets[s]) + lead, SLOT_SECONDS - lead);
   // Let the graph be collected as soon as the note has finished.
-  src.onended = () => { src.disconnect(); tone.disconnect(); amp.disconnect(); };
+  src.onended = () => { src.disconnect(); amp.disconnect(); };
+  ringing[s] = { src, amp, midi: stringMidi(chord, s) };
 }
 
 /**
@@ -134,38 +100,29 @@ function pluck(c, freq, when, gain = 0.6) {
 export function strum(chord, direction = 'down', velocity = 1) {
   const c = audio();
   if (!c) return;
-  const t0 = c.currentTime + 0.02;
-  const notes = [];
-  chord.frets.forEach((fret, s) => {
-    if (fret < 0) return;
-    notes.push(midiToFreq(OPEN_MIDI[s] + fret));
+  whenReady(() => {
+    const t0 = c.currentTime;
+    // Changing chord stops the strings that now sound something else, even the
+    // ones this stroke doesn't reach, or the old bass note hangs under the new
+    // chord.
+    ringing.forEach((voice, s) => {
+      if (voice && voice.midi !== stringMidi(chord, s)) damp(s, t0);
+    });
+    let strings = [0, 1, 2, 3, 4, 5].filter((s) => chord.frets[s] >= 0);
+    if (direction === 'up') strings = strings.reverse().slice(0, UPSTROKE_STRINGS);
+    strings.forEach((s, i) => pluck(c, chord, s, t0 + i * STRUM_SPREAD, velocity));
   });
-  if (direction === 'up') notes.reverse();
-  const spread = 0.028;
-  notes.forEach((f, i) => pluck(c, f, t0 + i * spread, (0.5 - i * 0.02) * velocity));
 }
 
 /** Play the strings one at a time, slowly, so you can check each one rings. */
 export function arpeggiate(chord) {
   const c = audio();
   if (!c) return;
-  const t0 = c.currentTime + 0.02;
-  let i = 0;
-  chord.frets.forEach((fret, s) => {
-    if (fret < 0) return;
-    pluck(c, midiToFreq(OPEN_MIDI[s] + fret), t0 + i * 0.42, 0.55);
-    i++;
+  whenReady(() => {
+    ringing.forEach((_, s) => damp(s, c.currentTime));
+    [0, 1, 2, 3, 4, 5].filter((s) => chord.frets[s] >= 0)
+      .forEach((s, i) => pluck(c, chord, s, c.currentTime + i * 0.42, 0.8));
   });
-}
-
-/** Sound a single string of a chord. Returns false if that string is muted. */
-export function pluckString(chord, s, gain = 0.55) {
-  const midi = stringMidi(chord, s);
-  if (midi == null) return false;
-  const c = audio();
-  if (!c) return false;
-  pluck(c, midiToFreq(midi), c.currentTime + 0.01, gain);
-  return true;
 }
 
 export function click(accent = false, when = null) {
