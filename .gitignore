@@ -119,6 +119,9 @@ dist
 # Firebase cache directory
 .firebase/
 
+# Wrangler's local state
+.wrangler/
+
 # TernJS port file
 .tern-port
 

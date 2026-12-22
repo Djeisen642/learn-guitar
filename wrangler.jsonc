@@ -1,0 +1,17 @@
+{
+  // Cloudflare Workers Static Assets. The site is plain files, so there is no
+  // Worker script. Workers Builds deploys every push to main.
+  "name": "learn-guitar",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "." }, // .assetsignore says which files are the site
+
+  // Stamps the service worker; see "Cache busting" in README.md.
+  "build": { "command": "node tools/stamp-sw.mjs" },
+
+  "routes": [{ "pattern": "chord-practice.jasonsuttles.dev", "custom_domain": true }],
+  "workers_dev": false,
+
+  // Pull requests get their own address. Builds needs the empty block to make them.
+  "preview_urls": true,
+  "previews": {}
+}

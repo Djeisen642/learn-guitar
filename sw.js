@@ -12,9 +12,10 @@ const CACHE = 'chordgrip-dev';
 // seeing that happen is half of what this is for.
 const BUILD = 'dev';
 
+// index.html is listed only as './'. Cloudflare redirects /index.html to /, and a
+// browser refuses a redirected response as the answer to opening a page.
 const ASSETS = [
   './',
-  './index.html',
   './styles.css',
   './icon.svg',
   './icon-maskable.svg',
@@ -100,6 +101,6 @@ self.addEventListener('fetch', (e) => {
       e.waitUntil(fresh);          // keep the worker alive for the refresh
       return hit;
     }
-    return (await fresh) || (await cache.match('./index.html'));
+    return (await fresh) || (await cache.match('./'));
   })());
 });

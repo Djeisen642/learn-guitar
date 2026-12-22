@@ -146,6 +146,12 @@ export async function run(browser, base, log) {
     const tabs = await page.locator('.tabbar a').count();
     if (strings === 6 && tabs === 5) pass('whole app reloads and runs with the network off');
     else fail(`offline reload broken: ${strings} strings, ${tabs} tabs`);
+
+    // An address nobody has opened before isn't in the cache, so this is the
+    // worker's fallback page rather than the copy above.
+    await page.goto(`${base}?shared=1#/play`, { waitUntil: 'domcontentloaded' }).catch(() => {});
+    if (await page.locator('.tabbar a').count() === 5) pass('an address with a query still opens offline');
+    else fail('an address with a query does not open offline');
     await ctx.close();
   }
 
