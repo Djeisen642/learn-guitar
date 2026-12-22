@@ -53,8 +53,7 @@ export async function run(browser, base, log) {
   const root = new URL('..', import.meta.url).pathname;
   const dir = await mkdtemp(join(tmpdir(), 'chordgrip-'));
   try {
-    for (const f of ['index.html', 'styles.css', 'sw.js', 'manifest.webmanifest', 'js', 'tools',
-      ...listed.filter((n) => n.endsWith('.png') || n.endsWith('.svg'))]) {
+    for (const f of ['sw.js', 'tools', ...listed]) {
       await cp(join(root, f), join(dir, f), { recursive: true });
     }
     // Two different commits, so the build stamp on screen has to be the second

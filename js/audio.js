@@ -8,7 +8,7 @@ import { SLOT_SECONDS, loadSamples, slotStart } from './samples.js';
 
 const HARD_FROM = 0.85;       // velocity from which a strum is a hard one
 const STRUM_SPREAD = 0.016;   // seconds the pick takes from string to string
-const UPSTROKE_STRINGS = 4;   // an upstroke catches the high strings and leaves
+const UPSTROKE_STRINGS = 4;   // an upstroke only catches the high ones
 const DAMP_SECONDS = 0.02;    // time constant of a finger or pick stopping a string
 
 let ctx = null;
