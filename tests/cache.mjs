@@ -91,35 +91,43 @@ export async function run(browser, base, log) {
     const keys = async () => {
       try { return await page.evaluate(() => caches.keys()); } catch { return []; }
     };
+    // The new cache exists from the moment the worker starts filling it, well
+    // before the worker takes over and the page reloads. Each step is waited
+    // for in turn; checking them all the instant the cache appeared only passed
+    // on a machine fast enough to have finished already.
+    const settles = async (check) => {
+      for (let i = 0; i < 30; i++) {
+        if (await check()) return true;
+        await new Promise((r) => setTimeout(r, 500));
+      }
+      return false;
+    };
     await page.reload({ waitUntil: 'networkidle' });
-    let swapped = false;
-    for (let i = 0; i < 30 && !swapped; i++) {
-      swapped = (await keys()).includes(second);
-      if (!swapped) await new Promise((r) => setTimeout(r, 500));
-    }
-    if (!swapped) {
+    if (!await settles(async () => (await keys()).includes(second))) {
       fail('the new service worker never installed — the stamp is inert and only stale-while-revalidate is updating anything');
     } else {
-      await page.waitForLoadState('networkidle').catch(() => {});
-      if ((await keys()).includes(first)) fail(`old cache ${first} was not deleted`);
-      else pass('a new worker installs on its own and drops the old cache');
+      if (await settles(async () => !(await keys()).includes(first))) pass('a new worker installs on its own and drops the old cache');
+      else fail(`old cache ${first} was not deleted`);
 
       // And the running page must actually be the new code, not the old.
-      const live = await page.evaluate(async () => {
+      const live = () => page.evaluate(async () => {
         const m = await import('./js/data.js');
         return m.SONGS.some((s) => s.id === 'horse-changed');
       }).catch(() => false);
-      if (!live) fail('cache swapped but the page is still running the old code');
+      if (!await settles(live)) fail('cache swapped but the page is still running the old code');
       else pass('the page ends up running the shipped change');
 
       // The stamp on screen is how a deploy gets checked from a phone, so it
       // has to name the build actually running — a line that shows anything at
       // all is exactly as convincing as one that's stuck on the old value.
-      const shown = await page.evaluate(() => document.getElementById('build')?.textContent ?? '')
-        .catch(() => '');
       const wantBuild = `build ${SHAS[1].slice(0, 7)}`;
       const wantCache = `cache ${second.replace(/^chordgrip-/, '')}`;
-      if (shown.includes(wantBuild) && shown.includes(wantCache)) pass(`the page shows "${shown}"`);
+      let shown = '';
+      const named = await settles(async () => {
+        shown = await page.evaluate(() => document.getElementById('build')?.textContent ?? '').catch(() => '');
+        return shown.includes(wantBuild) && shown.includes(wantCache);
+      });
+      if (named) pass(`the page shows "${shown}"`);
       else fail(`build stamp reads "${shown}", expected "${wantBuild} · ${wantCache}"`);
     }
 
