@@ -104,7 +104,9 @@ something actually broke:
 - **Touch honesty** — the chord sounds only for one finger per target. Joined A
   presents two spots: it sounds for two touches one-per-spot, and stays silent
   one finger short, for a single broad touch straddling both, and for the right
-  shape on the wrong fret.
+  shape on the wrong fret. Staggered fingers sharing a fret each count, a held
+  finger can roll a little without being dropped, and the chord follows the last
+  finger within 200ms.
 - **Carrying fingers** — a song advances with no finger ever lifting off; the
   ones that don't move are marked *stays*; a chord lasting two bars carries
   through the bar line without a lift; leftover fingers that happen to cover the
