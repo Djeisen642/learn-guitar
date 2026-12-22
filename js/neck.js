@@ -151,6 +151,10 @@ const LAYOUT_GAP_PX = 12;        // page padding plus the gap to the side column
 const LANE_MAX_MM = 10;
 const WIRE_INSET_MM = 1;         // keep the fret wires readable as edges
 const EDGE_FORGIVE_MM = 1.5;
+// A fingertip rolls as the rest of the hand settles, and the point the screen
+// reports rolls with it. Once a finger has landed it gets this much room, so a
+// shape that's being held doesn't flicker on and off at the edge.
+const KEEP_FORGIVE_MM = 3;
 
 /** Distance from the nut to fret `n`, in millimeters. */
 export const fretMM = (n) => current.scaleMM - current.scaleMM / Math.pow(2, n / 12);
@@ -234,39 +238,47 @@ export function targetRect(t, others, ppm, boardW) {
 
 /**
  * Distance from a touch to a target's center, or null if the touch is outside
- * the drawn rectangle. Hit area and drawing come from the same rect, so nothing
- * is secretly bigger or smaller than it looks.
+ * the drawn rectangle by more than `m` pixels. Hit area and drawing come from the
+ * same rect, so nothing is secretly bigger or smaller than it looks.
  */
-function reach(rect, p, ppm) {
-  const m = EDGE_FORGIVE_MM * ppm;
+function reach(rect, p, m) {
   if (p.x < rect.x1 - m || p.x > rect.x2 + m || p.y < rect.y1 - m || p.y > rect.y2 + m) return null;
   return Math.hypot(p.x - rect.cx, p.y - rect.cy);
 }
 
 /**
- * Match touches to targets one-to-one, closest pair first, and return the
- * indices of the targets that ended up covered.
+ * Match touches to targets one-to-one and return the indices of the targets
+ * that ended up covered.
  *
  * Adjacent targets are only ~7mm apart, so without this a single broad touch
  * would satisfy two positions at once and hand out a clean chord for a sloppy
  * shape.
+ *
+ * It finds the pairing that covers the most targets, preferring near ones.
+ * Taking the closest pair first isn't enough: fingers sharing a fret can't sit
+ * side by side, so they stagger, and one lying between two strings would claim
+ * its neighbor's spot and leave a correctly placed finger with nowhere to go.
+ *
+ * A target already `covered` is given up less easily than it was won.
  */
 export function matchTouches(targets, points, ppm, boardW) {
-  const rects = targets.map((t) => targetRect(t, targets, ppm, boardW));
+  const reachable = targets.map((t) => {
+    const rect = targetRect(t, targets, ppm, boardW);
+    const forgive = t.covered ? KEEP_FORGIVE_MM : EDGE_FORGIVE_MM;
+    return points.map((p, touch) => ({ touch, d: reach(rect, p, forgive * ppm) }))
+      .filter(({ d }) => d != null)
+      .sort((a, b) => a.d - b.d);
+  });
 
-  const pairs = [];
-  targets.forEach((t, ti) => points.forEach((p, pi) => {
-    const d = reach(rects[ti], p, ppm);
-    if (d != null) pairs.push({ ti, pi, d });
-  }));
-  pairs.sort((a, b) => a.d - b.d);
-
-  const takenTarget = new Set();
-  const takenTouch = new Set();
-  for (const { ti, pi } of pairs) {
-    if (takenTarget.has(ti) || takenTouch.has(pi)) continue;
-    takenTarget.add(ti);
-    takenTouch.add(pi);
-  }
-  return takenTarget;
+  const holds = new Map();                     // touch -> the target it covers
+  // Take a free touch, or one whose own target can be covered by another.
+  const cover = (target, tried) => reachable[target].some(({ touch }) => {
+    if (tried.has(touch)) return false;
+    tried.add(touch);
+    if (holds.has(touch) && !cover(holds.get(touch), tried)) return false;
+    holds.set(touch, target);
+    return true;
+  });
+  targets.forEach((_, i) => cover(i, new Set()));
+  return new Set(holds.values());
 }

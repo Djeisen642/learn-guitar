@@ -25,7 +25,10 @@ import { createPlayback, cycleSpeed, speed, SPEED_LABEL } from './playback.js';
 import * as haptics from './haptics.js';
 import * as store from './store.js';
 
-const HOLD_MS = 260;      // shape must be held, not just brushed
+// The shape must be held, not just brushed, but this wait is also the gap
+// between your last finger landing and the chord sounding. At a quarter second
+// it felt like the phone was thinking about it.
+const HOLD_MS = 80;
 const WIN_MS = 600;       // how long the board flashes after a clean chord
 
 const PRACTICE = ['Em', 'A', 'D', 'E', 'Am', 'Dm', 'G', 'C', 'A7', 'D7', 'E7', 'G7', 'Cadd9', 'Fmini', 'Dsus4'];

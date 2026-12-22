@@ -9,7 +9,8 @@
 //     them; without one-to-one matching a sloppy shape would pass.
 
 import { SONGS, CHORD_BY_ID, strumSchedule } from '../js/data.js';
-import { GUITARS, DEFAULT_GUITAR } from '../js/neck.js';
+import { GUITARS, DEFAULT_GUITAR, matchTouches, stringX, targetRect } from '../js/neck.js';
+import { targetsFor } from '../js/shapes.js';
 
 const PX_PER_MM = 6.05;             // must match js/fretboard.js
 // Which instrument the numbers below describe is read from the app; the fret
@@ -85,6 +86,30 @@ export async function run(browser, base, log) {
     else pass(`strum pattern runs across mid-bar chord changes (${shape})`);
   }
   pass(`${SONGS.map((s) => strumSchedule(s).length).reduce((a, b) => a + b, 0)} strums scheduled across ${SONGS.length} songs`);
+
+  // --- which finger covers what --------------------------------------------
+  // E's middle and ring share a fret on neighboring strings, so real fingers
+  // stagger. Here one is perfectly placed for height but lies between the two
+  // strings, a touch nearer the wrong one, and the other is dead on its string
+  // but high in the cell. Both spots are honestly covered.
+  {
+    const targets = targetsFor(CHORD_BY_ID.E).filter((t) => t.fret === 2);
+    const boardW = 45 * PX_PER_MM;
+    const [low, high] = targets.map((t) => targetRect(t, targets, PX_PER_MM, boardW));
+    const [lowX, highX] = targets.map((t) => stringX(t.strings[0], PX_PER_MM));
+    const between = { x: lowX + (highX - lowX) * 0.55, y: low.cy };
+    const staggered = { x: highX, y: high.y1 + 10 };
+    const match = (ts, ...touches) => matchTouches(ts, touches, PX_PER_MM, boardW).size;
+    if (match(targets, between, staggered) !== 2) fail('two staggered fingers in one fret only count as one');
+    else pass('staggered fingers sharing a fret each get their own spot');
+
+    // Landing 2mm outside is a miss. Rolling 2mm outside while holding isn't.
+    const outside = { x: low.cx, y: low.y2 + 2 * PX_PER_MM };
+    const holding = targets.map((t) => ({ ...t, covered: true }));
+    if (match(targets, outside)) fail('a finger landing 2mm past the fret counts as on it');
+    else if (!match(holding, outside)) fail('a held finger is dropped for rolling 2mm');
+    else pass('a finger has to land on its spot, but can roll a little once there');
+  }
 
   // --- geometry ------------------------------------------------------------
   for (const [name, w, h] of [['Galaxy S23', 360, 780], ['iPhone 12', 390, 844], ['Pixel 7', 412, 915]]) {
@@ -416,6 +441,20 @@ export async function run(browser, base, log) {
       else pass(`${label} → ${shouldRing ? 'sounds' : 'silent'}, ${on} lit`);
       await reset();
     }
+
+    // The wait between the last finger landing and the chord is the part of
+    // touch response you can hear. It was 260ms, which reads as lag.
+    await page.evaluate(() => {
+      document.querySelector('.fb').addEventListener('pointerdown', () => { window.__landed = performance.now(); });
+      const start = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function (...a) { window.__struck ??= performance.now(); return start.apply(this, a); };
+    });
+    await touch('touchStart', spots);
+    await page.waitForTimeout(400);
+    const lag = await page.evaluate(() => window.__struck - window.__landed);
+    if (!(lag < 200)) fail(`the chord sounds ${Math.round(lag)}ms after the last finger lands`);
+    else pass(`the chord sounds ${Math.round(lag)}ms after the last finger lands`);
+    await reset();
 
     // Haptics: a pulse under ~10ms is too short for a phone's motor to spin up,
     // so the old 6ms ticks were felt by nobody.
