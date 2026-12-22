@@ -1,4 +1,4 @@
-# Working on Chordgrip
+# Working on Chord Practice
 
 A dependency-free static site: no build step, no framework, ES modules loaded
 straight from `index.html`. `README.md` has the file-by-file layout — read it

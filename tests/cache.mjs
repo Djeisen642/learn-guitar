@@ -51,7 +51,7 @@ export async function run(browser, base, log) {
   // running it. Everything above is static checks that pass whether or not the
   // worker ever actually swaps — which it silently didn't, for a while.
   const root = new URL('..', import.meta.url).pathname;
-  const dir = await mkdtemp(join(tmpdir(), 'chordgrip-'));
+  const dir = await mkdtemp(join(tmpdir(), 'chord-practice-'));
   try {
     for (const f of ['sw.js', 'tools', ...listed]) {
       await cp(join(root, f), join(dir, f), { recursive: true });
@@ -122,7 +122,7 @@ export async function run(browser, base, log) {
       // has to name the build actually running — a line that shows anything at
       // all is exactly as convincing as one that's stuck on the old value.
       const wantBuild = `build ${SHAS[1].slice(0, 7)}`;
-      const wantCache = `cache ${second.replace(/^chordgrip-/, '')}`;
+      const wantCache = `cache ${second.replace(/^chord-practice-/, '')}`;
       let shown = '';
       const named = await settles(async () => {
         shown = await page.evaluate(() => document.getElementById('build')?.textContent ?? '').catch(() => '');

@@ -1,6 +1,6 @@
 {
-  "name": "Chordgrip — learn guitar chords",
-  "short_name": "Chordgrip",
+  "name": "Chord Practice — learn guitar chords",
+  "short_name": "Chord Practice",
   "description": "A mobile-first guitar chord trainer: diagrams you can hear, a staged learning path, and the one-minute-changes drill.",
   "start_url": "./",
   "scope": "./",
