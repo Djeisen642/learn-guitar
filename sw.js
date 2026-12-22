@@ -66,8 +66,8 @@ self.addEventListener('message', (e) => {
 });
 
 self.addEventListener('install', (e) => {
-  // Straight from the server, past the browser's own cache. GitHub Pages lets a
-  // file be reused for ten minutes, so anyone who had the app open just before a
+  // Straight from the server, past the browser's own cache. On a host that let
+  // files be reused for ten minutes, anyone who had the app open just before a
   // deploy got a cache with the new build's name and the old build's files in it.
   const fresh = ASSETS.map((url) => new Request(url, { cache: 'reload' }));
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(fresh)).then(() => self.skipWaiting()));
