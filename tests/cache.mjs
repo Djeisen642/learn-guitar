@@ -61,14 +61,14 @@ export async function run(browser, base, log) {
     const SHAS = ['1111111aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '2222222bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'];
     let deploy = 0;
     const stampIt = () => exec('node', [join(dir, 'tools/stamp-sw.mjs')],
-      { env: { ...process.env, GITHUB_SHA: SHAS[deploy++] } });
+      { env: { ...process.env, WORKERS_CI_COMMIT_SHA: SHAS[deploy++] } });
     const cacheName = async () => (await readFile(join(dir, 'sw.js'), 'utf8')).match(/const CACHE = '([^']*)'/)[1];
 
     await stampIt();
     const first = await cacheName();
 
-    // Cached the way GitHub Pages does it, or this passes on a server kinder
-    // than the real one: the old files stay reusable right through the deploy.
+    // Files that stay reusable right through the deploy, which is what once left
+    // people on old ones. A server that caches nothing would hide it.
     const site = await startServer(dir, 0, 'max-age=600');
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await ctx.newPage();

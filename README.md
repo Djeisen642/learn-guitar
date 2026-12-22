@@ -1,9 +1,9 @@
 # Chord Practice
 
 A mobile-first web app for learning guitar chords on your phone. No build step, no
-dependencies, no accounts — just static files served by GitHub Pages.
+dependencies, no accounts — just static files served by Cloudflare.
 
-**Live site:** https://djeisen642.github.io/learn-guitar/
+**Live site:** https://chord-practice.jasonsuttles.dev
 
 ## What's in it
 
@@ -153,15 +153,11 @@ running the old app. So it isn't done by hand:
 
 ## Deployment
 
-Two hosts serve the same files while the app moves to its own domain:
-
-- **Cloudflare** — `wrangler.jsonc` describes the site and `.assetsignore` says which
-  files are public. Workers Builds deploys every push to `main` to
-  https://chord-practice.jasonsuttles.dev and gives each pull request a preview address.
-  Connect it once: **Workers & Pages → Create → import `learn-guitar`**, with the build
-  command left empty. Wrangler runs the cache stamp itself.
-- **GitHub Pages** — `.github/workflows/pages.yml` publishes the repository root on every
-  push to `main`.
+`wrangler.jsonc` describes the site and `.assetsignore` says which files are public.
+Cloudflare Workers Builds deploys every push to `main` to
+https://chord-practice.jasonsuttles.dev and gives each pull request a preview address.
+Connect it once: **Workers & Pages → Create → import `learn-guitar`**, with the build
+command left empty. Wrangler runs the cache stamp itself.
 
 ## Layout
 

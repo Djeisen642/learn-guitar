@@ -5,7 +5,7 @@
 // step you only notice when you forget, and the failure is silent — people keep
 // running the old app. This derives it from the bytes instead.
 //
-// Run at deploy time (see .github/workflows/pages.yml) so the shipped worker
+// Run at deploy time (see wrangler.jsonc) so the shipped worker
 // always matches the shipped files. The copy in git keeps a placeholder; there
 // is still no build step for local development.
 
@@ -57,12 +57,11 @@ export function version() {
 }
 
 /**
- * The commit being deployed. GITHUB_SHA first because a shallow Actions
- * checkout is the normal case; git for a local run; 'dev' when there is
- * neither, which is what the copy in git says anyway.
+ * The commit being deployed. Workers Builds names it; git for a local run;
+ * 'dev' when there is neither, which is what the copy in git says anyway.
  */
 export function commit() {
-  if (process.env.GITHUB_SHA) return process.env.GITHUB_SHA.slice(0, 7);
+  if (process.env.WORKERS_CI_COMMIT_SHA) return process.env.WORKERS_CI_COMMIT_SHA.slice(0, 7);
   try {
     return execFileSync('git', ['rev-parse', '--short=7', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
   } catch {
