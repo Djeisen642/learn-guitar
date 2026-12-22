@@ -360,12 +360,12 @@ export function FretboardView() {
     const isBest = !carried && store.recordForm(chord.id, ms);
     notePractice();
     unlockAudio();
-    haptics.chord();
     board.classList.add('is-win');
     setTimeout(() => board.classList.remove('is-win'), WIN_MS);
 
     if (!song) {
       strum(chord);                      // a lone chord just rings once
+      haptics.strum(chord);
       statEl.textContent = isBest
         ? `clean in ${(ms / 1000).toFixed(1)}s — best yet`
         : `clean in ${(ms / 1000).toFixed(1)}s`;
