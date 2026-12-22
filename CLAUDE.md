@@ -12,8 +12,8 @@ npm test        # headless Chromium against the real app; set CHROMIUM_PATH if
 npm run serve   # static server; ES modules and the service worker need HTTP
 ```
 
-There is no linter and no CI running the suite — `npm test` before pushing is
-the only gate there is.
+There is no linter. `.github/workflows/test.yml` runs `npm test` on every pull
+request, but the deploy doesn't wait for it, so run it before pushing too.
 
 ## Keep the complexity low
 
